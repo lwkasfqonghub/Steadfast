@@ -1167,8 +1167,10 @@ function resetAll(){
 /* ---------- Reminders ---------- */
 var LN=null,CH="reminders",lastErr="";
 try{
-  if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()){
-    LN=Capacitor.registerPlugin("LocalNotifications");
+  var C=window.Capacitor;
+  var isNat=C&&((C.isNativePlatform&&C.isNativePlatform())||(C.getPlatform&&C.getPlatform()!=="web"));
+  if(isNat){
+    LN=(C.Plugins&&C.Plugins.LocalNotifications)||(C.registerPlugin&&C.registerPlugin("LocalNotifications"))||null;
   }
 }catch(e){LN=null}
 
@@ -1233,7 +1235,7 @@ async function toggleRem(btn){
     exactCheck();
     return;
   }
-  if(!("Notification" in window)){uiAlert("Not supported","Notifications aren’t supported in this browser.","bell");return}
+  if(!("Notification" in window)){uiAlert("Not supported","Notifications aren’t supported in this browser. [Capacitor: "+typeof window.Capacitor+"]","bell");return}
   var r=await Notification.requestPermission();
   if(r!=="granted"){blockedDialog();return}
   S.reminders=true;save();btn.classList.add("on");
@@ -1254,7 +1256,7 @@ async function testNotif(){
     }
     return;
   }
-  if(!("Notification" in window)){uiAlert("Not supported","Notifications aren’t supported in this browser.","bell");return}
+  if(!("Notification" in window)){uiAlert("Not supported","Notifications aren’t supported in this browser. [Capacitor: "+typeof window.Capacitor+"]","bell");return}
   var r=await Notification.requestPermission();
   if(r!=="granted"){blockedDialog();return}
   setTimeout(function(){new Notification("steadfast",{body:"This is how your reminder will look."})},2000);
@@ -1282,8 +1284,10 @@ setInterval(function(){
 /* ---------- Home-screen widgets (APK only) ---------- */
 var WB=null;
 try{
-  if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()){
-    WB=Capacitor.registerPlugin("WidgetBridge");
+  var C2=window.Capacitor;
+  var isNat2=C2&&((C2.isNativePlatform&&C2.isNativePlatform())||(C2.getPlatform&&C2.getPlatform()!=="web"));
+  if(isNat2){
+    WB=(C2.Plugins&&C2.Plugins.WidgetBridge)||(C2.registerPlugin&&C2.registerPlugin("WidgetBridge"))||null;
   }
 }catch(e){WB=null}
 function pushWidget(){
