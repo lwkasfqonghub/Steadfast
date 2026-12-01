@@ -217,6 +217,15 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 
 /* in-app dialogs and toast */
 #dmodal{z-index:20}
+#smodal{z-index:19}
+.sync{max-width:380px;text-align:left}
+.sync h2,.sync>p{text-align:center}
+.sync .dic{margin-bottom:14px}
+.slbl{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:18px 0 8px}
+.sync textarea{display:block;width:100%;height:78px;background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:12px 14px;color:var(--head);font-size:12.5px;font-family:ui-monospace,Menlo,Consolas,monospace;outline:none;resize:none;word-break:break-all;transition:border-color .4s}
+.sync textarea:focus{border-color:var(--p)}
+.sync .dbtns{margin-top:10px}
+.sync .dbtns.last{margin-top:20px}
 .dlg{max-width:340px;text-align:center;padding:28px 24px 22px}
 .dic{width:56px;height:56px;margin:0 auto 14px}
 .dic svg{width:26px;height:26px}
@@ -329,6 +338,29 @@ window.onerror=function(m,s,l){
   </div>
 </div>
 
+<div class="modal" id="smodal">
+  <div class="sheet dlg sync">
+    <div class="ico dic" id="sic"></div>
+    <h2>Move to another device</h2>
+    <p>Take your habits, check-ins and tasks with you. Nothing is uploaded anywhere.</p>
+    <div class="slbl">1 · On this device</div>
+    <textarea id="scode" readonly aria-label="Your transfer code"></textarea>
+    <div class="dbtns">
+      <button type="button" class="primary" onclick="syncCopy()">Copy code</button>
+      <button type="button" id="sshare" onclick="syncShare()" style="display:none">Share</button>
+      <button type="button" id="ssave" onclick="syncSave()">Save file</button>
+    </div>
+    <div class="slbl">2 · On the new device</div>
+    <textarea id="sin" placeholder="Paste the code here" aria-label="Paste transfer code"></textarea>
+    <div class="dbtns">
+      <button type="button" onclick="document.getElementById('sfile').click()">Choose file</button>
+      <button type="button" class="primary" onclick="syncImport()">Import</button>
+    </div>
+    <input type="file" id="sfile" accept=".json,application/json,text/plain" style="display:none" onchange="syncPick(event)">
+    <div class="dbtns last"><button type="button" onclick="closeSync()">Close</button></div>
+  </div>
+</div>
+
 <script>
 var DEFAULT_COLORS=["#e2766f","#e8985a","#e3c35a","#6dbb8a","#6ea6da","#a58ad8"];
 var DEFAULT_CATS=["Health","Fitness","Mindfulness","Finance","Productivity","Learning"];
@@ -409,6 +441,7 @@ var I={
  trophy:'<path d="M8 4h8v5a4 4 0 01-8 0z"/><path d="M8 6H4v1a4 4 0 004 4M16 6h4v1a4 4 0 01-4 4M12 13v4M8.5 20h7M10 17h4"/>',
  medal:'<circle cx="12" cy="15" r="5"/><path d="M9 3l3 6 3-6M12 12.5v5"/>',
  bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+ swap:'<path d="M7 7h13l-4-4M17 17H4l4 4"/>',
  ball:'<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.5 5.5c3.5 3.5 3.5 9.5 0 13M18.5 5.5c-3.5 3.5-3.5 9.5 0 13"/>',
  lotus:'<path d="M5 13c3 0 5.5 1.5 7 4 1.5-2.5 4-4 7-4 0 4-3 7-7 7s-7-3-7-7z"/><path d="M12 17c-2-2-2.5-5 0-9 2.5 4 2 7 0 9z"/>',
  smile:'<circle cx="12" cy="12" r="9"/><path d="M8.5 14a4.5 4.5 0 007 0M9 9.5h.01M15 9.5h.01"/>',
@@ -816,11 +849,76 @@ function pSettings(){
   '<div class="card" style="padding:0;overflow:hidden">'+
     '<div class="set"><div class="ico">'+ic('bell')+'</div><div class="grow"><b>Gentle reminders</b><span>A gentle nudge every day at 8 PM.</span></div><button class="tog '+(S.reminders?'on':'')+'" onclick="toggleRem(this)" aria-label="Toggle reminders"></button></div>'+
     '<div class="set" style="cursor:pointer" onclick="testNotif()"><div class="ico">'+ic('bolt')+'</div><div class="grow"><b>Send a test notification</b><span>Check that reminders reach you.</span></div><span style="color:var(--mute)">'+ic('right',22)+'</span></div>'+
+    '<div class="set" style="cursor:pointer" onclick="openSync()"><div class="ico">'+ic('swap')+'</div><div class="grow"><b>Move to another device</b><span>Transfer your data with a code or a file.</span></div><span style="color:var(--mute)">'+ic('right',22)+'</span></div>'+
     '<div class="set"><div class="ico">'+ic('leaf')+'</div><div class="grow"><b>Private by design</b><span>No ads. No subscriptions. No tracking. All data stays in your device.</span></div><span style="color:var(--p)">'+ic('check',26)+'</span></div>'+
     '<div class="set" style="cursor:pointer" onclick="aboutApp()"><div class="ico">'+ic('q')+'</div><div class="grow"><b>About steadfast</b><span>Open source habit tracking for everyday people.</span></div><span style="color:var(--mute)">'+ic('right',22)+'</span></div>'+
     '<div class="set" style="cursor:pointer" onclick="resetAll()"><div class="ico" style="color:var(--danger)">'+ic('trash')+'</div><div class="grow"><b>Erase all data</b><span>Remove every habit, check-in and task from this device.</span></div></div>'+
   '</div>'+
   '<div class="card tip row"><span style="color:var(--pl)">'+ic('spark',28)+'</span><div><b style="color:var(--head)">Progress, not perfection.</b><div class="sub" style="margin:6px 0 0">You’ve logged '+n+' check-in'+(n===1?'':'s')+' so far.'+(n?' That’s proof you’re already changing.':'')+'</div></div></div>';
+}
+/* ---------- Move to another device ---------- */
+function isNative(){try{var C=window.Capacitor;return !!(C&&((C.isNativePlatform&&C.isNativePlatform())||(C.getPlatform&&C.getPlatform()!=="web")))}catch(e){return false}}
+function packData(){return {app:"steadfast",v:1,saved:today(),data:JSON.parse(JSON.stringify(S))}}
+function makeCode(){return "STEADFAST1:"+btoa(unescape(encodeURIComponent(JSON.stringify(packData()))))}
+function readCode(txt){
+  txt=String(txt||"").trim();
+  var j;
+  if(txt.charAt(0)==="{")j=txt;
+  else j=decodeURIComponent(escape(atob(txt.replace(/^STEADFAST1:/,"").replace(/\s+/g,""))));
+  var o=JSON.parse(j);
+  if(!o||o.app!=="steadfast"||!o.data||!Array.isArray(o.data.habits))throw new Error("bad");
+  return o.data;
+}
+function openSync(){
+  document.getElementById("sic").innerHTML=ic("swap");
+  document.getElementById("scode").value=makeCode();
+  document.getElementById("sin").value="";
+  document.getElementById("sshare").style.display=(navigator.share?"":"none");
+  document.getElementById("ssave").style.display=(isNative()?"none":"");
+  document.getElementById("smodal").classList.add("show");
+}
+function closeSync(){document.getElementById("smodal").classList.remove("show")}
+function syncCopy(){
+  var ta=document.getElementById("scode"),code=ta.value;
+  function fb(){try{ta.focus();ta.select();ta.setSelectionRange(0,code.length);document.execCommand("copy");toast("Code copied")}catch(e){toast("Press and hold the code to copy it")}}
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(code).then(function(){toast("Code copied")},fb);return}}catch(e){}
+  fb();
+}
+function syncShare(){
+  try{navigator.share({title:"steadfast data",text:document.getElementById("scode").value}).catch(function(){})}catch(e){syncCopy()}
+}
+function syncSave(){
+  try{
+    var blob=new Blob([JSON.stringify(packData())],{type:"application/json"});
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);a.download="steadfast-backup-"+today()+".json";
+    document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);
+    toast("Backup file saved");
+  }catch(e){toast("Couldn’t save a file. Copy the code instead.")}
+}
+function syncPick(ev){
+  var f=ev.target.files&&ev.target.files[0];
+  if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){document.getElementById("sin").value=String(r.result||"");syncImport()};
+  r.readAsText(f);
+  ev.target.value="";
+}
+function syncImport(){
+  var d;
+  try{d=readCode(document.getElementById("sin").value)}
+  catch(e){uiAlert("That didn’t work","This doesn’t look like a steadfast code or backup file. Copy the whole code again and try once more.","q");return}
+  var n=d.habits.length;
+  uiConfirm("Replace data on this device?","This replaces everything here with "+n+" habit"+(n===1?"":"s")+" and their history from the other device. A safety copy of your current data is kept.","Replace",true,function(){
+    try{
+      var cur=localStorage.getItem(KEY);
+      if(cur)localStorage.setItem(KEY+"_backup",cur);
+      d.reminders=S.reminders;
+      localStorage.setItem(KEY,JSON.stringify(d));
+      location.reload();
+    }catch(e){uiAlert("Couldn’t import","Something went wrong while saving. Your current data was not changed.","q")}
+  },"q");
 }
 function aboutApp(){
   dialog({icon:"leaf",title:"steadfast",body:"Open source habit tracking for everyday people.\n\nAll data is stored on your device. Nothing is ever sent anywhere.",buttons:[{label:"Close",kind:"primary"}]});
@@ -1306,6 +1404,7 @@ document.getElementById("txt").addEventListener("keydown",function(e){if(e.key==
 document.getElementById("ncin").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();addCat()}});
 document.getElementById("modal").addEventListener("click",function(e){if(e.target.id==="modal")closeModal()});
 document.getElementById("dmodal").addEventListener("click",function(e){if(e.target.id==="dmodal")closeDialog()});
+document.getElementById("smodal").addEventListener("click",function(e){if(e.target.id==="smodal")closeSync()});
 document.getElementById("dbtns").addEventListener("click",function(e){
   var b=e.target;
   while(b&&b.tagName!=="BUTTON")b=b.parentNode;
